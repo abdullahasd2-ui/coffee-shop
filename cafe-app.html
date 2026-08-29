@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>بيت البن | تطبيق الطلب</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Tajawal:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --brown:#6B4226;
+    --brown-dark:#4A2C18;
+    --brown-light:#8C5A38;
+    --cream:#FBF7F2;
+    --card:#FFFFFF;
+    --ink:#2A1D14;
+    --muted:#8A7B6E;
+    --line:#EDE4DA;
+    --gold:#C88A3D;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background:#dcd3c8;
+    font-family:'Tajawal', sans-serif;
+    color:var(--ink);
+    display:flex; justify-content:center; align-items:flex-start;
+    min-height:100vh;
+    padding:20px 0;
+  }
+  h1,h2,h3{font-family:'Fraunces', serif;}
+  .mono{font-family:'IBM Plex Mono', monospace;}
+
+  /* PHONE FRAME */
+  .phone{
+    width:390px; max-width:100vw;
+    background:var(--cream);
+    border-radius:36px;
+    overflow:hidden;
+    box-shadow:0 30px 60px -20px rgba(0,0,0,0.4);
+    position:relative;
+    height:844px;
+    display:flex; flex-direction:column;
+  }
+  .screen{flex:1; overflow-y:auto; overflow-x:hidden; padding-bottom:90px; display:none;}
+  .screen.active{display:block;}
+  .screen::-webkit-scrollbar{display:none;}
+
+  /* TOP BAR (home) */
+  .topbar{
+    background:var(--brown); color:#fff;
+    padding:16px 16px 14px;
+    display:flex; align-items:center; gap:12px;
+  }
+  .pickup-chip{
+    flex:1; background:rgba(255,255,255,0.12);
+    border-radius:12px; padding:10px 14px;
+    display:flex; align-items:center; gap:10px;
+    font-size:0.82rem; cursor:pointer;
+  }
+  .pickup-chip .icon{font-size:1.1rem;}
+  .pickup-chip .label{opacity:0.75; font-size:0.72rem; display:block;}
+  .pickup-chip .val{font-weight:700;}
+  .icon-btn{
+    width:38px; height:38px; border-radius:10px;
+    background:rgba(255,255,255,0.12);
+    display:flex; align-items:center; justify-content:center;
+    font-size:1rem; cursor:pointer;
+  }
+
+  /* CATEGORY TABS */
+  .tabs{
+    display:flex; gap:10px; padding:14px 16px;
+    overflow-x:auto; white-space:nowrap;
+  }
+  .tabs::-webkit-scrollbar{display:none;}
+  .tab{
+    background:#fff; border:1px solid var(--line);
+    padding:9px 18px; border-radius:999px;
+    font-size:0.85rem; font-weight:700; color:var(--muted);
+    cursor:pointer; flex-shrink:0;
+  }
+  .tab.active{background:var(--brown-dark); color:#fff; border-color:var(--brown-dark);}
+
+  /* OFFER BANNER */
+  .offer{
+    margin:0 16px 18px;
+    background:linear-gradient(135deg, var(--brown) 0%, var(--brown-dark) 100%);
+    border-radius:18px; padding:22px;
+    color:#fff; position:relative; overflow:hidden;
+    min-height:120px;
+  }
+  .offer::before{
+    content:""; position:absolute; inset:0;
+    background:radial-gradient(circle 140px at 90% 10%, rgba(200,138,61,0.4), transparent 70%);
+  }
+  .offer *{position:relative;}
+  .offer .eyebrow{font-size:0.7rem; opacity:0.75; letter-spacing:0.1em; text-transform:uppercase; margin-bottom:6px; display:block;}
+  .offer h3{font-size:1.3rem; margin-bottom:4px;}
+  .offer p{font-size:0.8rem; opacity:0.8;}
+  .dots{display:flex; gap:5px; margin-top:14px;}
+  .dots span{width:6px; height:6px; border-radius:50%; background:rgba(255,255,255,0.35);}
+  .dots span.on{background:#fff;}
+
+  /* SECTION LABEL */
+  .sec-label{
+    padding:0 16px; margin:6px 0 12px;
+    font-size:1.05rem; font-weight:700;
+  }
+
+  /* PRODUCT LIST */
+  .products{padding:0 16px; display:flex; flex-direction:column; gap:12px;}
+  .product{
+    background:var(--card); border:1px solid var(--line);
+    border-radius:16px; padding:12px;
+    display:flex; align-items:center; gap:14px;
+    cursor:pointer;
+  }
+  .product .thumb{
+    width:64px; height:80px; border-radius:10px;
+    background:linear-gradient(160deg, var(--brown-light), var(--brown-dark));
+    display:flex; align-items:center; justify-content:center;
+    flex-shrink:0;
+  }
+  .product .thumb svg{width:34px; height:50px;}
+  .product .info{flex:1;}
+  .product .info h4{font-size:0.95rem; font-weight:700; margin-bottom:4px;}
+  .product .info .price{font-size:0.82rem; color:var(--muted);}
+  .product .add{
+    width:32px; height:32px; border-radius:50%;
+    background:var(--brown-dark); color:#fff;
+    display:flex; align-items:center; justify-content:center;
+    font-size:1.1rem; flex-shrink:0;
+  }
+
+  /* BOTTOM NAV */
+  .bottom-nav{
+    position:absolute; bottom:0; left:0; right:0;
+    background:#fff; border-top:1px solid var(--line);
+    display:flex; padding:10px 8px 14px;
+  }
+  .nav-item{
+    flex:1; display:flex; flex-direction:column; align-items:center; gap:4px;
+    font-size:0.68rem; color:var(--muted); cursor:pointer; font-weight:700;
+  }
+  .nav-item .ic{font-size:1.2rem;}
+  .nav-item.active{color:var(--brown-dark);}
+
+  /* GENERIC SCREEN HEADER */
+  .screen-head{
+    background:var(--brown); color:#fff;
+    padding:18px 16px; display:flex; align-items:center; gap:14px;
+  }
+  .screen-head .back{font-size:1.2rem; cursor:pointer;}
+  .screen-head h2{font-size:1.05rem; flex:1; text-align:center;}
+
+  /* ORDER REVIEW */
+  .cart-item{
+    margin:16px; background:var(--card); border:1px solid var(--line);
+    border-radius:16px; padding:14px; display:flex; gap:12px; align-items:center;
+  }
+  .cart-item .thumb{width:56px; height:70px; border-radius:8px; background:linear-gradient(160deg, var(--brown-light), var(--brown-dark)); flex-shrink:0; display:flex; align-items:center; justify-content:center;}
+  .cart-item .thumb svg{width:28px; height:42px;}
+  .cart-item .info{flex:1;}
+  .cart-item .info h4{font-size:0.9rem; margin-bottom:4px;}
+  .cart-item .info .price{font-size:0.85rem; color:var(--gold); font-weight:700;}
+  .qty{display:flex; align-items:center; gap:10px;}
+  .qty button{
+    width:26px; height:26px; border-radius:50%; border:1px solid var(--line);
+    background:#fff; font-size:0.9rem; cursor:pointer;
+  }
+
+  .block{margin:16px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px 16px;}
+  .block-title{font-size:0.85rem; font-weight:700; margin-bottom:10px; color:var(--muted);}
+
+  .toggle-row{display:flex; gap:10px;}
+  .toggle-opt{
+    flex:1; text-align:center; padding:12px; border-radius:12px;
+    border:1px solid var(--line); font-size:0.85rem; font-weight:700;
+    color:var(--muted); cursor:pointer;
+  }
+  .toggle-opt.active{background:var(--brown-dark); color:#fff; border-color:var(--brown-dark);}
+
+  textarea.note{
+    width:100%; border:1px solid var(--line); border-radius:10px;
+    padding:10px 12px; font-family:'Tajawal',sans-serif; font-size:0.85rem;
+    resize:none;
+  }
+
+  .sum-line{display:flex; justify-content:space-between; font-size:0.85rem; padding:8px 0; border-bottom:1px solid var(--line);}
+  .sum-line:last-child{border-bottom:none; font-weight:800; color:var(--brown-dark); padding-top:10px;}
+
+  .pay-row{display:flex; align-items:center; justify-content:space-between; gap:10px;}
+  .pay-icons{display:flex; gap:6px; align-items:center; font-size:0.7rem;}
+  .pay-icons span{
+    background:var(--cream); border:1px solid var(--line); border-radius:6px;
+    padding:4px 8px; font-weight:700;
+  }
+  .check{
+    width:22px; height:22px; border-radius:6px; border:2px solid var(--brown-dark);
+    background:var(--brown-dark); color:#fff; display:flex; align-items:center; justify-content:center; font-size:0.8rem;
+  }
+
+  .submit-btn{
+    display:block; width:calc(100% - 32px); margin:6px 16px 20px;
+    background:var(--brown-dark); color:#fff; border:none;
+    padding:15px; border-radius:14px; font-size:0.95rem; font-weight:800;
+    cursor:pointer;
+  }
+
+  /* ACCOUNT SCREEN */
+  .acc-card{margin:16px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; display:flex; align-items:center; gap:14px;}
+  .qr{width:56px; height:56px; background:repeating-conic-gradient(var(--ink) 0% 25%, #fff 0% 50%) 0 0/10px 10px; border-radius:6px;}
+  .acc-card .name{font-weight:700; margin-bottom:4px;}
+  .acc-card .phone{font-size:0.82rem; color:var(--muted);}
+  .acc-list{margin:0 16px; background:var(--card); border:1px solid var(--line); border-radius:16px; overflow:hidden;}
+  .acc-row{display:flex; justify-content:space-between; align-items:center; padding:14px 16px; border-bottom:1px solid var(--line); font-size:0.88rem; font-weight:600;}
+  .acc-row:last-child{border-bottom:none;}
+  .acc-row .arrow{color:var(--muted);}
+
+  .empty{text-align:center; padding:80px 20px; color:var(--muted); font-size:0.9rem;}
+
+  /* LOGIN SCREEN */
+  .login-wrap{
+    height:100%; display:flex; flex-direction:column; justify-content:center;
+    padding:32px 28px; background:linear-gradient(160deg, var(--brown) 0%, var(--brown-dark) 100%);
+    color:#fff;
+  }
+  .login-wrap h1{font-size:1.8rem; margin-bottom:8px;}
+  .login-wrap p{opacity:0.8; font-size:0.88rem; margin-bottom:32px;}
+  .login-field{margin-bottom:16px;}
+  .login-field label{display:block; font-size:0.8rem; opacity:0.8; margin-bottom:6px;}
+  .login-field input{
+    width:100%; padding:14px 16px; border-radius:12px; border:none;
+    font-family:'Tajawal',sans-serif; font-size:0.95rem; text-align:center;
+    letter-spacing:0.05em;
+  }
+  .login-btn{
+    width:100%; padding:15px; border-radius:12px; border:none;
+    background:var(--gold); color:var(--ink); font-weight:800; font-size:0.95rem;
+    margin-top:6px; cursor:pointer;
+  }
+  .login-btn:disabled{opacity:0.5;}
+  .login-alt{text-align:center; margin-top:16px; font-size:0.82rem; opacity:0.8; cursor:pointer; text-decoration:underline;}
+  .login-error{color:#FFB4A2; font-size:0.8rem; margin-top:8px; min-height:16px;}
+  #recaptcha-container{margin:10px 0;}
+</style>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+</head>
+<body>
+
+<div class="phone">
+
+  <!-- LOGIN SCREEN -->
+  <div class="screen active" id="screen-login">
+    <div class="login-wrap">
+      <h1>بيت البن ☕</h1>
+      <p>سجّل دخولك برقم جوالك عشان تكمل طلبك وتتابع نقاطك.</p>
+
+      <div id="loginStep1">
+        <div class="login-field">
+          <label>رقم الجوال</label>
+          <input type="tel" id="phoneInput" placeholder="05xxxxxxxx" dir="ltr">
+        </div>
+        <div id="recaptcha-container"></div>
+        <button class="login-btn" id="sendOtpBtn" onclick="sendOtp()">إرسال رمز التحقق</button>
+        <div class="login-error" id="loginError1"></div>
+      </div>
+
+      <div id="loginStep2" style="display:none;">
+        <div class="login-field">
+          <label>رمز التحقق (OTP)</label>
+          <input type="text" id="otpInput" placeholder="123456" maxlength="6" dir="ltr">
+        </div>
+        <button class="login-btn" id="verifyOtpBtn" onclick="verifyOtp()">تأكيد الدخول</button>
+        <div class="login-error" id="loginError2"></div>
+        <div class="login-alt" onclick="backToPhone()">تغيير رقم الجوال</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOME SCREEN -->
+  <div class="screen" id="screen-home">
+    <div class="topbar">
+      <div class="pickup-chip" onclick="setPickup()">
+        <span class="icon">🛍️</span>
+        <div>
+          <span class="label" id="pickupLabel">استلام من</span>
+          <span class="val" id="pickupVal">فرع قرطبة</span>
+        </div>
+      </div>
+      <div class="icon-btn">🔍</div>
+    </div>
+
+    <div class="tabs">
+      <div class="tab active" onclick="setTab(this,'offers')">عروض</div>
+      <div class="tab" onclick="setTab(this,'hot')">قائمة الحار</div>
+      <div class="tab" onclick="setTab(this,'cold')">قائمة البارد</div>
+      <div class="tab" onclick="setTab(this,'sweet')">قائمة الحلا</div>
+    </div>
+
+    <div class="offer">
+      <span class="eyebrow">عرض الاثنين</span>
+      <h3>خصم 15% على البوكسات</h3>
+      <p>القهوة سبب دافئ للاجتماع — اطلب اليوم واستمتع بالعرض.</p>
+      <div class="dots"><span></span><span class="on"></span></div>
+    </div>
+
+    <div class="sec-label">عروض هذا الأسبوع</div>
+    <div class="products">
+      <div class="product" onclick="openReview('بوكس قهوة اليوم حار', 55, 'hot')">
+        <div class="thumb">
+          <svg viewBox="0 0 40 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M4 6 L36 6 L30 56 L10 56 Z" fill="#F3E6D8"/>
+            <path d="M4 6 Q20 -4 36 6" stroke="#F3E6D8" stroke-width="4" fill="none"/>
+          </svg>
+        </div>
+        <div class="info">
+          <h4>بوكس قهوة اليوم حار</h4>
+          <div class="price">السعر حسب الاختيار</div>
+        </div>
+        <div class="add">+</div>
+      </div>
+      <div class="product" onclick="openReview('بوكس قهوة اليوم بارد', 55, 'cold')">
+        <div class="thumb">
+          <svg viewBox="0 0 40 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M4 6 L36 6 L30 56 L10 56 Z" fill="#F3E6D8"/>
+            <path d="M4 6 Q20 -4 36 6" stroke="#F3E6D8" stroke-width="4" fill="none"/>
+          </svg>
+        </div>
+        <div class="info">
+          <h4>بوكس قهوة اليوم بارد</h4>
+          <div class="price">السعر حسب الاختيار</div>
+        </div>
+        <div class="add">+</div>
+      </div>
+      <div class="product" onclick="openReview('لاتيه مقطر', 22, 'hot')">
+        <div class="thumb">
+          <svg viewBox="0 0 40 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M8 10 L32 10 L28 55 L12 55 Z" fill="#F3E6D8"/>
+          </svg>
+        </div>
+        <div class="info">
+          <h4>لاتيه مقطر</h4>
+          <div class="price">22 ر.س</div>
+        </div>
+        <div class="add">+</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ORDER REVIEW SCREEN -->
+  <div class="screen" id="screen-review">
+    <div class="screen-head">
+      <span class="back" onclick="goHome()">›</span>
+      <h2>مراجعة الطلب</h2>
+      <span style="width:20px"></span>
+    </div>
+
+    <div class="cart-item">
+      <div class="thumb">
+        <svg viewBox="0 0 40 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M4 6 L36 6 L30 56 L10 56 Z" fill="#F3E6D8"/>
+        </svg>
+      </div>
+      <div class="info">
+        <h4 id="reviewName">بوكس قهوة اليوم حار</h4>
+        <div class="price mono" id="reviewPrice">55.00 ر.س</div>
+      </div>
+      <div class="qty">
+        <button onclick="changeQty(1)">+</button>
+        <span id="qtyVal">1</span>
+        <button onclick="changeQty(-1)">−</button>
+      </div>
+    </div>
+
+    <div class="block">
+      <div class="block-title">نوع الاستلام</div>
+      <div class="toggle-row">
+        <div class="toggle-opt active" id="optPickup" onclick="setOrderType('pickup')">استلام من الفرع</div>
+        <div class="toggle-opt" id="optDrive" onclick="setOrderType('drive')">درايف ثرو</div>
+      </div>
+    </div>
+
+    <div class="block">
+      <div class="block-title">هل الطلب محلي أو سفري؟</div>
+      <div class="toggle-row">
+        <div class="toggle-opt active" id="optLocal" onclick="setDestType('local')">محلي</div>
+        <div class="toggle-opt" id="optTravel" onclick="setDestType('travel')">سفري</div>
+      </div>
+    </div>
+
+    <div class="block">
+      <div class="block-title">ملاحظات</div>
+      <textarea class="note" rows="2" placeholder="هل لديك ملاحظات خاصة على الطلب؟"></textarea>
+    </div>
+
+    <div class="block">
+      <div class="block-title">تفاصيل الدفع</div>
+      <div class="sum-line"><span>المجموع الفرعي</span><span class="mono" id="sumSub">55.00 ر.س</span></div>
+      <div class="sum-line"><span>الإجمالي (شامل الضريبة)</span><span class="mono" id="sumTotal">55.00 ر.س</span></div>
+    </div>
+
+    <div class="block">
+      <div class="pay-row">
+        <div class="pay-icons">
+          <span>Apple Pay</span><span>مدى</span><span>VISA</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; font-size:0.85rem; font-weight:700;">
+          دفع إلكتروني <div class="check">✓</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="submit-btn" onclick="submitOrder()">إرسال الطلب</button>
+  </div>
+
+  <!-- ORDERS SCREEN -->
+  <div class="screen" id="screen-orders">
+    <div class="screen-head" style="justify-content:center;">
+      <h2>طلباتي</h2>
+    </div>
+    <div class="empty">لا يوجد طلبات محفوظة</div>
+  </div>
+
+  <!-- ACCOUNT SCREEN -->
+  <div class="screen" id="screen-account">
+    <div class="screen-head" style="justify-content:center;">
+      <h2>حسابي</h2>
+    </div>
+    <div class="acc-card">
+      <div class="qr"></div>
+      <div>
+        <div class="name" id="accName">—</div>
+        <div class="phone mono" id="accPhone">—</div>
+      </div>
+    </div>
+    <div class="acc-list">
+      <div class="acc-row"><span class="arrow">‹</span><span>المحفظة — 0.00 ر.س</span></div>
+      <div class="acc-row"><span class="arrow">‹</span><span>نقاطي — 0 نقطة</span></div>
+    </div>
+    <div class="acc-list" style="margin-top:12px;">
+      <div class="acc-row"><span class="arrow">‹</span><span>الفروع</span></div>
+      <div class="acc-row"><span class="arrow">‹</span><span>English</span></div>
+      <div class="acc-row"><span class="arrow">‹</span><span>سياسة الخصوصية</span></div>
+    </div>
+    <div class="acc-list" style="margin-top:12px;">
+      <div class="acc-row" onclick="logout()" style="color:#B33A3A; justify-content:center; cursor:pointer;"><span>تسجيل الخروج</span></div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <div class="bottom-nav">
+    <div class="nav-item" onclick="showAccount()" id="navAcc"><span class="ic">⋯</span>حسابي</div>
+    <div class="nav-item" onclick="showOrders()" id="navOrders"><span class="ic">📄</span>طلباتي</div>
+    <div class="nav-item active" onclick="goHome()" id="navHome"><span class="ic">🏠</span>الرئيسية</div>
+  </div>
+
+</div>
+
+<script>
+  // ---- Firebase setup ----
+  const firebaseConfig = {
+    apiKey: "AIzaSyB6Kp0_QwA7S6moIJwrPQ3PbqdzuvVlhS4",
+    authDomain: "coffee-shop-8678a.firebaseapp.com",
+    projectId: "coffee-shop-8678a",
+    storageBucket: "coffee-shop-8678a.firebasestorage.app",
+    messagingSenderId: "1085078839605",
+    appId: "1:1085078839605:web:1195fcca54c225d2cb6c7c",
+    measurementId: "G-3BJR1SY2V4"
+  };
+  firebase.initializeApp(firebaseConfig);
+  const auth = firebase.auth();
+  const db = firebase.firestore();
+
+  let confirmationResult = null;
+
+  // Watch auth state — if already logged in, skip login screen
+  auth.onAuthStateChanged(async (user) => {
+    if (user) {
+      await loadUserProfile(user);
+      showScreen('screen-home');
+      setActiveNav('navHome');
+    }
+  });
+
+  function setupRecaptcha(){
+    if (window.recaptchaVerifier) return;
+    window.recaptchaVerifier = new firebase.auth.RecaptchaVerifier('recaptcha-container', {
+      size: 'normal'
+    });
+  }
+
+  function toE164(input){
+    let digits = input.replace(/\D/g, '');
+    if (digits.startsWith('0')) digits = digits.slice(1);
+    if (!digits.startsWith('966')) digits = '966' + digits;
+    return '+' + digits;
+  }
+
+  async function sendOtp(){
+    const raw = document.getElementById('phoneInput').value.trim();
+    const errEl = document.getElementById('loginError1');
+    errEl.textContent = '';
+    if (!raw){ errEl.textContent = 'أدخل رقم الجوال أولاً'; return; }
+    const phone = toE164(raw);
+    setupRecaptcha();
+    document.getElementById('sendOtpBtn').disabled = true;
+    try{
+      confirmationResult = await auth.signInWithPhoneNumber(phone, window.recaptchaVerifier);
+      document.getElementById('loginStep1').style.display = 'none';
+      document.getElementById('loginStep2').style.display = 'block';
+    }catch(e){
+      errEl.textContent = 'ما قدرنا نرسل الرمز: ' + e.message;
+    }
+    document.getElementById('sendOtpBtn').disabled = false;
+  }
+
+  async function verifyOtp(){
+    const code = document.getElementById('otpInput').value.trim();
+    const errEl = document.getElementById('loginError2');
+    errEl.textContent = '';
+    if (!code){ errEl.textContent = 'أدخل رمز التحقق'; return; }
+    document.getElementById('verifyOtpBtn').disabled = true;
+    try{
+      const result = await confirmationResult.confirm(code);
+      await loadUserProfile(result.user, true);
+    }catch(e){
+      errEl.textContent = 'رمز غير صحيح، حاول مرة ثانية';
+    }
+    document.getElementById('verifyOtpBtn').disabled = false;
+  }
+
+  function backToPhone(){
+    document.getElementById('loginStep1').style.display = 'block';
+    document.getElementById('loginStep2').style.display = 'none';
+    document.getElementById('otpInput').value = '';
+  }
+
+  async function loadUserProfile(user, isNew){
+    const ref = db.collection('users').doc(user.uid);
+    const snap = await ref.get();
+    if (!snap.exists){
+      await ref.set({
+        phone: user.phoneNumber,
+        name: '',
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    }
+    const data = (await ref.get()).data();
+    document.getElementById('accPhone').textContent = data.phone || user.phoneNumber;
+    document.getElementById('accName').textContent = data.name || 'عميل بيت البن';
+  }
+
+  function logout(){
+    auth.signOut().then(() => {
+      showScreen('screen-login');
+      document.getElementById('loginStep1').style.display = 'block';
+      document.getElementById('loginStep2').style.display = 'none';
+      document.getElementById('phoneInput').value = '';
+      document.getElementById('otpInput').value = '';
+    });
+  }
+
+  // ---- App UI logic ----
+  let qty = 1;
+  let unitPrice = 55;
+
+  function showScreen(id){
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    document.querySelector('.bottom-nav').style.display = (id === 'screen-login') ? 'none' : 'flex';
+  }
+  function setActiveNav(id){
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+  function goHome(){ showScreen('screen-home'); setActiveNav('navHome'); }
+  function showOrders(){ showScreen('screen-orders'); setActiveNav('navOrders'); }
+  function showAccount(){ showScreen('screen-account'); setActiveNav('navAcc'); }
+
+  function setTab(el, key){
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  function setPickup(){
+    const current = document.getElementById('pickupVal').textContent;
+    document.getElementById('pickupVal').textContent = current === 'فرع قرطبة' ? 'فرع الملقا' : 'فرع قرطبة';
+  }
+
+  function openReview(name, price, type){
+    qty = 1;
+    unitPrice = price;
+    document.getElementById('reviewName').textContent = name;
+    updateSummary();
+    showScreen('screen-review');
+  }
+
+  function changeQty(d){
+    qty = Math.max(1, qty + d);
+    updateSummary();
+  }
+
+  function updateSummary(){
+    document.getElementById('qtyVal').textContent = qty;
+    const subtotal = (unitPrice * qty).toFixed(2);
+    document.getElementById('reviewPrice').textContent = unitPrice.toFixed(2) + ' ر.س';
+    document.getElementById('sumSub').textContent = subtotal + ' ر.س';
+    document.getElementById('sumTotal').textContent = subtotal + ' ر.س';
+  }
+
+  function setOrderType(type){
+    document.getElementById('optPickup').classList.toggle('active', type==='pickup');
+    document.getElementById('optDrive').classList.toggle('active', type==='drive');
+  }
+  function setDestType(type){
+    document.getElementById('optLocal').classList.toggle('active', type==='local');
+    document.getElementById('optTravel').classList.toggle('active', type==='travel');
+  }
+
+  function submitOrder(){
+    const user = auth.currentUser;
+    const order = {
+      name: document.getElementById('reviewName').textContent,
+      qty: qty,
+      total: document.getElementById('sumTotal').textContent,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    };
+    if (user){
+      db.collection('users').doc(user.uid).collection('orders').add(order).catch(()=>{});
+    }
+    alert('تم إرسال طلبك بنجاح! الإجمالي: ' + order.total);
+    goHome();
+  }
+</script>
+
+</body>
+</html>
