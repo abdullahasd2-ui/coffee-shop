@@ -247,6 +247,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<link rel="stylesheet" href="https://cdn.moyasar.com/mpf/1.14.0/moyasar.css">
+<script src="https://cdn.moyasar.com/mpf/1.14.0/moyasar.js"></script>
 </head>
 <body>
 
@@ -403,17 +405,10 @@
     </div>
 
     <div class="block">
-      <div class="pay-row">
-        <div class="pay-icons">
-          <span>Apple Pay</span><span>مدى</span><span>VISA</span>
-        </div>
-        <div style="display:flex; align-items:center; gap:8px; font-size:0.85rem; font-weight:700;">
-          دفع إلكتروني <div class="check">✓</div>
-        </div>
-      </div>
+      <div class="block-title">الدفع</div>
+      <div id="mysr-form"></div>
+      <div class="login-error" id="payError"></div>
     </div>
-
-    <button class="submit-btn" onclick="submitOrder()">إرسال الطلب</button>
   </div>
 
   <!-- ORDERS SCREEN -->
@@ -484,6 +479,20 @@
       setActiveNav('navHome');
     }
   });
+
+  // Handle return from Moyasar redirect (e.g. after 3D Secure)
+  (function checkPaymentReturn(){
+    const params = new URLSearchParams(window.location.search);
+    const status = params.get('status');
+    if (status){
+      if (status === 'paid'){
+        alert('تم الدفع بنجاح! شكرًا لطلبك ☕');
+      } else {
+        alert('لم تكتمل عملية الدفع (الحالة: ' + status + ')');
+      }
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+  })();
 
   function setupRecaptcha(){
     if (window.recaptchaVerifier) return;
@@ -563,6 +572,45 @@
     });
   }
 
+  const MOYASAR_KEY = 'pk_test_Yj3mSZQKLcgiDoHEeaXVmmk7ata87pJXPPR4gWBY';
+
+  function initPayment(){
+    const totalRiyals = unitPrice * qty;
+    const amountHalalas = Math.round(totalRiyals * 100);
+    document.getElementById('payError').textContent = '';
+    document.getElementById('mysr-form').innerHTML = '';
+    Moyasar.init({
+      element: '#mysr-form',
+      amount: amountHalalas,
+      currency: 'SAR',
+      description: document.getElementById('reviewName').textContent + ' × ' + qty,
+      publishable_api_key: MOYASAR_KEY,
+      callback_url: window.location.href.split('?')[0],
+      methods: ['creditcard'],
+      on_completed: function(payment){
+        return new Promise(function(resolve){
+          saveOrder(payment);
+          resolve();
+        });
+      }
+    });
+  }
+
+  function saveOrder(payment){
+    const user = auth.currentUser;
+    const order = {
+      name: document.getElementById('reviewName').textContent,
+      qty: qty,
+      total: document.getElementById('sumTotal').textContent,
+      paymentId: payment ? payment.id : null,
+      status: payment ? payment.status : 'unknown',
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    };
+    if (user){
+      db.collection('users').doc(user.uid).collection('orders').add(order).catch(()=>{});
+    }
+  }
+
   // ---- App UI logic ----
   let qty = 1;
   let unitPrice = 55;
@@ -596,11 +644,13 @@
     document.getElementById('reviewName').textContent = name;
     updateSummary();
     showScreen('screen-review');
+    initPayment();
   }
 
   function changeQty(d){
     qty = Math.max(1, qty + d);
     updateSummary();
+    initPayment();
   }
 
   function updateSummary(){
@@ -620,20 +670,7 @@
     document.getElementById('optTravel').classList.toggle('active', type==='travel');
   }
 
-  function submitOrder(){
-    const user = auth.currentUser;
-    const order = {
-      name: document.getElementById('reviewName').textContent,
-      qty: qty,
-      total: document.getElementById('sumTotal').textContent,
-      createdAt: firebase.firestore.FieldValue.serverTimestamp()
-    };
-    if (user){
-      db.collection('users').doc(user.uid).collection('orders').add(order).catch(()=>{});
-    }
-    alert('تم إرسال طلبك بنجاح! الإجمالي: ' + order.total);
-    goHome();
-  }
+
 </script>
 
 </body>
